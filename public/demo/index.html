@@ -7,15 +7,12 @@
 <title>CurieCare demo</title>
 <meta name="description" content="A working demo of digital prescriptions where the patient decides who sees their records, and for how long. Fictional patients only.">
 <meta name="theme-color" content="#003d4d">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/demo/style.css">
 </head>
 <body>
 <header>
-  <p class="brand"><img src="icon.svg" alt="" width="38" height="38"> CurieCare <span>demo</span></p>
+  <p class="brand"><img src="/icon.svg" alt="" width="38" height="38"> CurieCare <span>demo</span></p>
   <p class="notice">Made-up patients. Do not enter real health details.</p>
   <button id="reset" type="button">Restart demo</button>
 </header>
@@ -62,6 +59,6 @@
 </footer>
 
 <dialog id="sheet" aria-label="Prescription"><div id="paper"></div><p class="actions"><button id="print" type="button">Print</button> <button id="close" type="button" class="quiet">Close</button></p></dialog>
-<script type="module" src="app.js"></script>
+<script type="module" src="/demo/app.js"></script>
 </body>
 </html>

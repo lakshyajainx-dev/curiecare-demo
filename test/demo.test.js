@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as L from '../public/logic.js';
+import * as L from '../public/demo/logic.js';
 
 const T = 1_800_000_000_000;
 const MIN = 60000;

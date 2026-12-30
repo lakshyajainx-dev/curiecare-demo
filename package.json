@@ -1,8 +1,23 @@
 {
   "name": "curiecare-demo",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "Demo: digital prescriptions with patient-approved, time-limited access. Fictional patients only.",
-  "scripts": { "test": "node --test", "dev": "node dev-server.mjs" }
+  "description": "Prescription pad for clinics, with records the patient controls",
+  "scripts": {
+    "dev": "node server.js",
+    "test": "node --test",
+    "build": "node scripts/build.js"
+  },
+  "dependencies": {
+    "@fontsource-variable/figtree": "^6.0.0",
+    "pg": "^8.23.1",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4"
+  },
+  "engines": {
+    "node": ">=24"
+  }
 }
