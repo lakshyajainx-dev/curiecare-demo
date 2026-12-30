@@ -1,5 +1,7 @@
 # CurieCare demo
 
+**Live:** https://curiecare-demo.vercel.app
+
 A working demo of digital prescriptions where the patient decides who sees their records, which parts, and for how long.
 
 **Status:** demo with fictional patients and doctors. CurieCare began at BITS Pilani in 2025 and is paused. This is a new, small build of its central idea. It is not the original app and has never been used with real patients. Do not enter real health details.
