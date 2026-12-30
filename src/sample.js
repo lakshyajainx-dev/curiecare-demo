@@ -3,9 +3,13 @@ import { randomUUID, randomInt } from 'node:crypto';
 import { addDays, hashPassword, today, token } from './core.js';
 import { ageText } from './medicine.js';
 
-export async function makeSample(db) {
+export async function clearSamples(db) {
   await db.q(`delete from clinics where demo_id is not null and created_at < now() - interval '24 hours'`);
   await db.q(`delete from users where demo_id is not null and created_at < now() - interval '24 hours'`);
+}
+
+export async function makeSample(db) {
+  await clearSamples(db);
   return db.tx(async (t) => {
     const demo = randomUUID(), now = today(), pass = await hashPassword(token()), id = async (sql, a) => (await t.one(`${sql} returning id`, a)).id;
     const user = (n, k) => id('insert into users(name,login,pass,demo_id) values($1,$2,$3,$4)', [n, `${k}-${token(9)}@sample.invalid`.toLowerCase(), pass, demo]);

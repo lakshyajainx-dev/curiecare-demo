@@ -2,7 +2,7 @@ import { randomUUID, randomInt } from 'node:crypto';
 import QR from 'qrcode';
 import { createApp, html, raw, Stop, Invalid, form, field, problems, sha, token, same, hashPassword, checkPassword, cleanLogin, cleanPhone, showPhone, checkNewPassword, today, addDays, day, when, isDate, isId, rupees, plural, text, limited, attempt, whatsapp } from './core.js';
 import { FREQ, FOOD, DOSES, COMMON, years, ageText, check, allDue } from './medicine.js';
-import { makeSample } from './sample.js';
+import { makeSample, clearSamples } from './sample.js';
 
 const sel = (c) => c ? raw(' selected') : '', chk = (c) => c ? raw(' checked') : '';
 const each = (v) => v === undefined ? [] : [].concat(v);
@@ -176,7 +176,7 @@ ${me ? html`<form method="post" action="/p/${c.params.token}/keep">${hid}${field
 
   // ---------- Clinic: today's queue ----------
   const home = async (c) => {
-    if (!c.user) return front(c); if (c.user.owner) return { to: '/owner' }; if (!c.user.member_id) return myHealth(c);
+    if (!c.user) { await clearSamples(db); return front(c); } if (c.user.owner) return { to: '/owner' }; if (!c.user.member_id) return myHealth(c);
     const u = c.user;
     if (u.role === 'doctor' && u.status !== 'verified') { const ph = await contact(); const n = cleanPhone(ph);
       return narrow(c, u.status === 'refused' ? 'We could not verify you' : 'We are checking your registration', html`${u.status === 'refused' ? html`<p class="alert">${u.status_note || 'The number did not match the register.'}</p><p>Correct the details below and we will look again.</p>` : html`<p>We look up ${u.reg_no} (${u.council}) on the National Medical Commission's register by hand. You can add patients after that.</p>`}

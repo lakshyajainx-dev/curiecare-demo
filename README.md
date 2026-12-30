@@ -2,7 +2,7 @@
 
 A prescription pad and patient record for small clinics in India. The doctor writes a prescription once; the patient keeps it, and decides which other doctor can see it.
 
-**Live:** https://curiecare-demo.vercel.app. Choose "As a doctor" or "As a patient" to look around with made-up people.
+**Live:** https://curiecare.vercel.app. Choose "As a doctor" or "As a patient" to look around with made-up people.
 
 **Status, 30 December 2026:** new and working, but no real clinic has used it yet. CurieCare began at BITS Pilani in 2025. This is a fresh build made with AI assistance, not the original app. The earlier two-screen demo is kept at `/demo`.
 

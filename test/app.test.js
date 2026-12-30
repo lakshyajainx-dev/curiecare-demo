@@ -91,3 +91,7 @@ test('deleting a patient account keeps the clinic\'s own record; owner recovery 
   assert.equal((await pat.post('/account/delete')).status, 303); assert.equal((await A.get(`/rx/${rxA}`)).status, 200); assert.equal((await db.one(`select count(*)::int n from users where login='919777777777'`)).n, 0);
   const b = browser(s.port); assert.equal((await b.post('/recover', { code: 'no', login: 'owner@example.org', password: PW })).status, 422); assert.equal((await b.post('/recover', { code: 'test-setup-code', login: '9000000001', password: PW })).status, 422, 'cannot take a doctor account'); assert.equal((await b.post('/recover', { code: 'test-setup-code', login: 'owner@example.org', password: PW })).status, 303);
 });
+test('samples are really deleted after a day, and nothing else is', async () => {
+  const before = (await db.one('select count(*)::int n from clinics where demo_id is null')).n; await db.q(`update clinics set created_at=now()-interval '25 hours'`); await db.q(`update users set created_at=now()-interval '25 hours'`); await browser(s.port).get('/');
+  assert.equal((await db.one('select count(*)::int n from clinics')).n, before); assert.equal((await db.one('select count(*)::int n from users where demo_id is not null')).n, 0); assert.ok(before >= 2);
+});
