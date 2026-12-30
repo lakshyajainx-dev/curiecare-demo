@@ -1,20 +1,25 @@
 // Local copy of the live site: same pages, same headers, a database in a folder.
 import { createServer } from 'node:http';
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
 import { extname, join, normalize } from 'node:path';
 import { openDb, migrate } from './src/db.js';
 import { makeApp } from './src/app.js';
-import { HEADERS } from './src/headers.js';
+import { HEADERS, READER, READER_CSP, VENDOR } from './src/headers.js';
 
 process.chdir(import.meta.dirname);
-const TYPES = { '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.html': 'text/html; charset=utf-8', '.txt': 'text/plain' };
-export async function start(port, dir) {
-  const db = await openDb(undefined, dir);
+const TYPES = { '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.mjs': 'text/javascript', '.gz': 'application/gzip', '.png': 'image/png', '.html': 'text/html; charset=utf-8', '.txt': 'text/plain' };
+export async function start(port, dir, url) {
+  // Encrypts uploaded files on this computer. If this key is lost, the files cannot be opened.
+  if (!process.env.DATA_KEY) { if (!existsSync('.localkey')) writeFileSync('.localkey', randomBytes(32).toString('base64'), { mode: 0o600 }); process.env.DATA_KEY = readFileSync('.localkey', 'utf8').trim(); }
+  const db = await openDb(url, dir);
   await migrate(db);
   const app = makeApp(db);
   const server = createServer((req, res) => {
     for (const [k, v] of Object.entries(HEADERS)) if (!k.startsWith('Strict')) res.setHeader(k, v);
-    let f = join('public', normalize(decodeURIComponent(req.url.split('?')[0])));
+    const path = req.url.split('?')[0]; if (new RegExp(`^(${READER})$`).test(path)) res.setHeader('Content-Security-Policy', READER_CSP);
+    let f = join('public', normalize(decodeURIComponent(path))); const v = path.match(/^\/vendor\/(\w+)\/([\w.-]+)$/), pack = v && VENDOR.find(([, to, files]) => to === v[1] && files.includes(v[2]));
+    if (pack) { res.writeHead(200, { 'Content-Type': TYPES[extname(v[2])] }); return createReadStream(join('node_modules', pack[0], v[2])).pipe(res); }
     if (existsSync(f) && statSync(f).isDirectory()) f = join(f, 'index.html');
     if (f.startsWith('public') && existsSync(f)) { res.writeHead(200, { 'Content-Type': TYPES[extname(f)] ?? 'application/octet-stream' }); return createReadStream(f).pipe(res); }
     app.handle(req, res);

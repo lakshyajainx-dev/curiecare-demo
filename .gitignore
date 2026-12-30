@@ -4,3 +4,4 @@ node_modules/
 .env*
 SETUP-CODE.txt
 .DS_Store
+.localkey

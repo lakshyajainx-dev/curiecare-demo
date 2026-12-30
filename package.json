@@ -6,13 +6,16 @@
   "description": "Prescription pad for clinics, with records the patient controls",
   "scripts": {
     "dev": "node server.js",
-    "test": "node --test",
+    "test": "node --test --test-timeout=60000",
     "build": "node scripts/build.js"
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^6.0.0",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "pdfjs-dist": "^6.5.438",
     "pg": "^8.23.1",
-    "qrcode": "^1.5.4"
+    "qrcode": "^1.5.4",
+    "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4"

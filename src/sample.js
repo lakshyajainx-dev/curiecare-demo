@@ -2,6 +2,14 @@
 import { randomUUID, randomInt } from 'node:crypto';
 import { addDays, hashPassword, today, token } from './core.js';
 import { ageText } from './medicine.js';
+import { seal } from './files.js';
+
+/** A one-page PDF with plain lines of text, for the made-up report. */
+export function tinyPdf(lines) {
+  const text = `BT /F1 12 Tf 60 780 Td 20 TL ${lines.map((l) => `(${l.replace(/[\\()]/g, '\\$&')}) Tj T*`).join(' ')} ET`, parts = ['<</Type/Catalog/Pages 2 0 R>>', '<</Type/Pages/Kids[3 0 R]/Count 1>>', '<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>', `<</Length ${text.length}>>stream\n${text}\nendstream`, '<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>'];
+  let out = '%PDF-1.4\n'; const at = parts.map((x, i) => { const n = out.length; out += `${i + 1} 0 obj${x}endobj\n`; return n; }), xref = out.length;
+  return Buffer.from(`${out}xref\n0 6\n0000000000 65535 f \n${at.map((n) => `${String(n).padStart(10, '0')} 00000 n \n`).join('')}trailer<</Size 6/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF`, 'latin1');
+}
 
 export async function clearSamples(db) {
   await db.q(`delete from clinics where demo_id is not null and created_at < now() - interval '24 hours'`);
@@ -33,6 +41,13 @@ export async function makeSample(db) {
     await t.q(`insert into grants(person_id,clinic_id,patient_id,status,asked_by,expires_at) values($1,$2,$3,'active','Dr Kavita Rao (sample)',now()+interval '7 days')`, [me, a.id, pa.id]);
     await t.q(`insert into grants(person_id,clinic_id,patient_id,status,asked_by) values($1,$2,$3,'asked','Dr Kavita Rao (sample)')`, [mum, a.id, pk.id]);
     await t.q(`insert into templates(member_id,name,body) values($1,'Viral fever',$2::jsonb)`, [a.member, JSON.stringify({ complaints: 'Fever, body ache', diagnosis: 'Viral fever', tests: '', advice: 'Rest. Drink plenty of water. Come back if fever lasts 3 days.', meds: [m('Paracetamol 650 mg', '1 tablet', '1-1-1', 'after', 3), m('Oral rehydration salts', '1 sachet', 'sos', 'any', 0)] })]);
+    const num = (p, ago, test, value, unit, low, high, doc = null) => t.q('insert into results(clinic_id,patient_id,document_id,date,test,value,unit,low,high,added_by) values($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)', [p.k.id, p.id, doc, addDays(now, -ago), test, value, unit, low, high, 'Dr Kavita Rao (sample)']);
+    for (const [ago, v] of [[270, 8.6], [180, 8.1], [95, 7.6]]) await num(ps, ago, 'HbA1c', v, '%', null, 5.7);
+    for (const [ago, bp, weight] of [[200, '152/96', '69'], [140, '146/92', '68'], [80, '142/88', '67']]) await rx(pk, ago, 'Hypertension', 'Routine review', [m('Amlodipine 5 mg', '1 tablet', '1-0-0', 'any', 30)], { vitals: { bp, weight } });
+    const doc = randomUUID(), day2 = addDays(now, -1), pdf = tinyPdf(['SAMPLE LABORATORY (made-up report, not a real patient)', 'Patient: Asha Verma    34 / Female', `Date: ${day2}`, '', 'Test    Result    Unit    Reference range', 'Haemoglobin (Hb)    11.2    g/dL    12.0 - 15.0', 'Total Leucocyte Count (TLC)    7,800    /cumm    4000 - 11000', 'Platelet Count    1,95,000    /cumm    150000 - 410000']);
+    await t.q(`insert into documents(id,clinic_id,patient_id,title,kind,date,mime,size,data,added_by) values($1,$2,$3,'Blood count','lab',$4,'application/pdf',$5,$6,'Dr Kavita Rao (sample)')`, [doc, a.id, pa.id, day2, pdf.length, seal(pdf, `doc:${doc}`)]);
+    await num(pa, 1, 'Haemoglobin', 11.2, 'g/dL', 12, 15, doc); await num(pa, 1, 'Platelets', 195000, '/cumm', 150000, 410000, doc); await num(pa, 190, 'Haemoglobin', 10.4, 'g/dL', 12, 15);
+    await t.q(`insert into appointments(clinic_id,patient_id,date,time,reason,status) values($1,$2,$3,'18:30','BP check','booked'),($1,$4,$5,'','Sugar review','asked')`, [a.id, pk.id, addDays(now, 3), ps.id, addDays(now, 2)]);
     return { doctor: a.u, patient: asha };
   });
 }

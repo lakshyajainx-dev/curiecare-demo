@@ -1,6 +1,7 @@
 // Shared engine: safe HTML, routing, sessions, sign-in limits. No framework.
 import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
+import { multipart } from './files.js';
 
 const scrypt = promisify(scryptCb);
 
@@ -73,7 +74,7 @@ export async function attempt(db, ...keys) {
 }
 
 // ---------- App ----------
-export function createApp({ db, loadUser, errorPage, sessionDays = 30 }) {
+export function createApp({ db, loadUser, errorPage, around = (c, fn) => fn(), sessionDays = 30 }) {
   const routes = [];
   const add = (method) => (path, ...fns) => {
     const names = [];
@@ -90,15 +91,16 @@ export function createApp({ db, loadUser, errorPage, sessionDays = 30 }) {
     const out = [];
     const cookie = (k, v, age) => out.push(`${k}=${v}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${https ? '; Secure' : ''}`);
     const c = {
-      req, url, db, params: {}, body: {}, q: Object.fromEntries(url.searchParams), form: null, user: null,
+      req, url, params: {}, body: {}, q: Object.fromEntries(url.searchParams), form: null, user: null,
       origin: url.origin, path: url.pathname,
       ip: String(req.headers['x-real-ip'] ?? req.headers['x-forwarded-for'] ?? 'local').split(',')[0].trim(),
       json: (req.headers.accept ?? '').includes('application/json'),
       flash: cookies.flash ? decodeURIComponent(cookies.flash) : '',
       go: (to, message) => { if (message) cookie('flash', encodeURIComponent(message), 60); return { to }; },
-      async signIn(userId, days = sessionDays) {
+      /** Staff sessions belong to one clinic at a time: the one asked for, or the first they work at. */
+      async signIn(userId, days = sessionDays, memberId = null) {
         const t = token(32);
-        await db.q(`insert into sessions(id,user_id,expires_at) values($1,$2,now()+make_interval(days=>$3))`, [sha(t), userId, days]);
+        await db.q(`insert into sessions(id,user_id,expires_at,member_id) values($1,$2,now()+make_interval(days=>$3),coalesce($4::uuid,(select id from members where user_id=$2 and active order by created_at limit 1)))`, [sha(t), userId, days, memberId]);
         await db.q('delete from sessions where expires_at < now()');
         cookie(name, t, days * 86400);
       },
@@ -113,14 +115,15 @@ export function createApp({ db, loadUser, errorPage, sessionDays = 30 }) {
     const reply = (r, status = 200) => {
       if (r?.to) return send(303, '', 'text/plain', { Location: r.to });
       if (r?.json) return send(r.status ?? status, JSON.stringify(r.json), 'application/json');
-      if (r?.file) return send(200, r.file, r.type, { 'Content-Disposition': `attachment; filename="${r.name}"` });
+      if (r?.file) return send(200, r.file, r.type, { 'Content-Disposition': `${r.inline ? 'inline' : 'attachment'}; filename="${r.name}"` });
       return send(r?.status ?? status, String(r?.page ?? r));
     };
-    let route;
+    let route; const method = req.method === 'HEAD' ? 'GET' : req.method;
     try {
-      const method = req.method === 'HEAD' ? 'GET' : req.method;
       route = routes.find((r) => r.method === method && r.re.test(url.pathname));
       if (cookies[name]) c.user = await loadUser(c, sha(cookies[name]));
+    } catch (e) { console.error('sign-in check', e.code ?? '', e.message); return send(500, 'Something went wrong on our side. Try again in a minute.', 'text/plain; charset=utf-8'); }
+    return around(c, async () => { try {
       if (!route) throw new Stop('This page does not exist.', 404);
       url.pathname.match(route.re).slice(1).forEach((v, i) => { c.params[route.names[i]] = decodeURIComponent(v); });
       if (method === 'POST') {
@@ -141,7 +144,7 @@ export function createApp({ db, loadUser, errorPage, sessionDays = 30 }) {
       const message = status === 500 ? 'Something went wrong on our side. Nothing was lost; try again in a minute.' : e.message;
       if (c.json) return reply({ json: { error: message }, status });
       try { return reply(errorPage(c, status, message), status); } catch { return send(status, esc(message)); }
-    }
+    } });
   };
   return app;
 }
@@ -149,9 +152,10 @@ export function createApp({ db, loadUser, errorPage, sessionDays = 30 }) {
 export const form = (back, fn) => { fn.back = back; return fn; };
 
 async function readBody(req) {
-  const chunks = []; let size = 0;
+  const chunks = [], type = req.headers['content-type'] ?? '', upload = type.startsWith('multipart/form-data'); let size = 0;
   if (req.body !== undefined && !req.readable) return typeof req.body === 'object' ? req.body : fields(String(req.body));
-  for await (const ch of req) { size += ch.length; if (size > 2_000_000) throw new Stop('That is too large to send.', 413); chunks.push(ch); }
+  for await (const ch of req) { size += ch.length; if (size > (upload ? 4_400_000 : 2_000_000)) throw new Stop('That is too large to send.', 413); chunks.push(ch); }
+  if (upload) return multipart(Buffer.concat(chunks), type);
   const s = Buffer.concat(chunks).toString('utf8');
   if ((req.headers['content-type'] ?? '').includes('application/json')) { try { return JSON.parse(s); } catch { throw new Stop('Could not read that request.'); } }
   return fields(s);

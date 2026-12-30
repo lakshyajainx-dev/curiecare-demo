@@ -11,20 +11,22 @@ export async function openDb(url = process.env.DATABASE_URL, dir = './.localdb')
     const { default: pg } = await import('pg');
     pg.types.setTypeParser(1082, (s) => s);            // dates stay as 2026-04-09
     pg.types.setTypeParser(1700, Number); pg.types.setTypeParser(20, Number);
+    // One statement per query, always: a second one hidden inside is refused by the database.
+    const one = (text, values) => ({ text, values, queryMode: 'extended' });
     const pool = new pg.Pool({ connectionString: url.replace(/sslmode=(require|prefer|verify-ca)/, 'sslmode=verify-full'), max: 5, idleTimeoutMillis: 10_000 });
     pool.on('error', (e) => console.error('db idle', e.message));
-    return { ...wrap((s, a) => pool.query(s, a)), script: (s) => pool.query(s), close: () => pool.end(),
+    return { ...wrap((s, a) => pool.query(one(s, a))), script: (s) => pool.query(s), close: () => pool.end(),
       async tx(fn) {
         const cl = await pool.connect();
-        try { await cl.query('begin'); const r = await fn(wrap((s, a) => cl.query(s, a))); await cl.query('commit'); return r; }
+        try { await cl.query('begin'); const r = await fn({ ...wrap((s, a) => cl.query(one(s, a))), script: (s) => cl.query(s) }); await cl.query('commit'); return r; }
         catch (e) { await cl.query('rollback').catch(() => {}); throw e; } finally { cl.release(); }
       } };
   }
   const { PGlite } = await import('@electric-sql/pglite');
-  const parsers = { 1082: (s) => s, 1700: Number, 20: Number };
+  const parsers = { 1082: (s) => s, 1700: Number, 20: Number, 17: (s) => Buffer.from(s.slice(2), 'hex') };
   const lite = await PGlite.create(dir ?? undefined, { parsers });
   return { ...wrap((s, a) => lite.query(s, a)), script: (s) => lite.exec(s), close: () => lite.close(),
-    tx: (fn) => lite.transaction((t) => fn(wrap((s, a) => t.query(s, a)))) };
+    tx: (fn) => lite.transaction((t) => fn({ ...wrap((s, a) => t.query(s, a)), script: (s) => t.exec(s) })) };
 }
 
 /** Runs each migrations/*.sql file once, in order. */

@@ -1,9 +1,8 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { start } from '../server.js';
 import { sha, today, addDays } from '../src/core.js';
-import { browser } from './browser.js';
+import { browser, fresh } from './browser.js';
 
 process.env.SETUP_CODE_SHA256 = sha('test-setup-code'); const PW = 'three plain words'; let s, db, owner, A, B, desk, pat, patA, patB, rxA, rxB;
 const link = (r, k) => r.text.match(new RegExp(`/${k}/[\\w-]+`))[0];
@@ -14,7 +13,7 @@ const rx = (meds, o = {}) => [...Object.entries({ id: randomUUID(), bp: '120/80'
 const pid = async (k, n = 'Asha Test') => (await db.one('select p.id from patients p join clinics c on c.id=p.clinic_id where c.name=$1 and p.name=$2', [k, n])).id;
 const member = async (login) => (await db.one('select m.id from members m join users u on u.id=m.user_id where u.login=$1', [login])).id;
 before(async () => {
-  s = await start(0, 'memory://'); db = s.db; owner = browser(s.port); assert.equal((await owner.post('/start', { code: 'test-setup-code', name: 'Owner', login: 'owner@example.org', password: PW })).status, 303);
+  s = await fresh('app'); db = s.db; owner = browser(s.port); assert.equal((await owner.post('/start', { code: 'test-setup-code', name: 'Owner', login: 'owner@example.org', password: PW })).status, 303);
   A = await clinic('A', '9000000001'); B = await clinic('B', '9000000002');
 });
 after(async () => { s.server.close(); s.server.closeAllConnections(); await db.close(); });
