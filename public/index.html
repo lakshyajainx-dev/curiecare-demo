@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>CurieCare demo</title>
+<meta name="description" content="A working demo of digital prescriptions where the patient decides who sees their records, and for how long. Fictional patients only.">
+<meta name="theme-color" content="#003d4d">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <p class="brand"><img src="icon.svg" alt="" width="38" height="38"> CurieCare <span>demo</span></p>
+  <p class="notice">Made-up patients. Do not enter real health details.</p>
+  <button id="reset" type="button">Restart demo</button>
+</header>
+<noscript><p class="notice">This demo needs JavaScript turned on.</p></noscript>
+
+<div id="switch" role="group" aria-label="Choose a screen">
+  <button type="button" data-side="clinic">Doctor</button>
+  <button type="button" data-side="phone"><span id="phonetab">Patient</span><i id="dot" hidden><span class="sr">, new request</span></i></button>
+</div>
+
+<main id="main">
+  <section id="clinic" aria-label="Doctor's screen">
+    <h1>The patient decides who sees their records</h1>
+    <p id="hint" role="status"></p>
+    <div id="patients" role="group" aria-label="Patients"></div>
+    <div id="record"></div>
+
+    <form id="rx" novalidate autocomplete="off" hidden>
+      <h2>New prescription</h2>
+      <p class="field"><label for="dx">Diagnosis or reason for visit</label><input id="dx" maxlength="120"></p>
+      <div id="meds"></div>
+      <datalist id="medlist"><option value="Paracetamol"><option value="Amoxicillin"><option value="Azithromycin"><option value="Cetirizine"><option value="Ibuprofen"><option value="Metformin"><option value="Amlodipine"><option value="Omeprazole"></datalist>
+      <button id="addmed" type="button" class="quiet">Add a medicine</button>
+      <p class="field"><label for="advice">Advice</label><textarea id="advice" rows="2" maxlength="400"></textarea></p>
+      <div id="clash" hidden>
+        <p id="clashtext"></p>
+        <p class="field"><label for="override">Reason for going ahead</label><input id="override" maxlength="160"></p>
+      </div>
+      <p id="rxerror" class="bad" role="alert"></p>
+      <button id="send" type="submit">Send to patient</button>
+    </form>
+  </section>
+
+  <section id="phone" aria-label="Patient's phone">
+    <div class="device"><div id="screen" tabindex="0" aria-label="Phone screen"></div></div>
+  </section>
+</main>
+
+<footer>
+  <h2>What this shows</h2>
+  <p>CurieCare began at BITS Pilani in 2025 with the aim of replacing paper prescriptions in Indian clinics. The project is paused. This is a new, small demo of its central idea, built with AI assistance; it is not the original app and has never been used with real patients.</p>
+  <p>The access rules run in your browser here, and everything stays on this device. A real service would need to enforce them on a server, verify doctors and patients, and meet India's health data rules. The allergy check knows two drug families only and is not medical advice.</p>
+  <p><a href="https://github.com/lakshyajainx-dev/curiecare-demo">Read the code</a></p>
+</footer>
+
+<dialog id="sheet" aria-label="Prescription"><div id="paper"></div><p class="actions"><button id="print" type="button">Print</button> <button id="close" type="button" class="quiet">Close</button></p></dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>

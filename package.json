@@ -1,0 +1,8 @@
+{
+  "name": "curiecare-demo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Demo: digital prescriptions with patient-approved, time-limited access. Fictional patients only.",
+  "scripts": { "test": "node --test", "dev": "node dev-server.mjs" }
+}
